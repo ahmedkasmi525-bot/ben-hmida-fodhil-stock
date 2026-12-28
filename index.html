@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BEN HMIDA FODHIL - تسيير المخزون</title>
+<style>
+*{box-sizing:border-box}
+:root{--main:#087f68;--dark:#075e50;--bg:#f1f5f7;--card:#fff;--text:#243746;--red:#c0392b;--orange:#e67e22}
+body{margin:0;font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text)}
+header{background:linear-gradient(135deg,var(--main),var(--dark));color:#fff;padding:22px 14px;text-align:center}
+header h1{font-size:22px;margin:0 0 7px} header p{margin:0;font-size:13px;opacity:.9}
+.container{max-width:1000px;margin:18px auto;padding:0 12px}
+nav,.card{background:var(--card);border-radius:14px;box-shadow:0 3px 12px #0000000d;padding:15px;margin-bottom:14px}
+nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px}
+button{border:0;border-radius:9px;padding:12px 14px;background:var(--main);color:white;font-weight:bold;font-family:inherit;font-size:14px;cursor:pointer}
+button:hover{filter:brightness(.95)}
+button.secondary{background:#526575}button.orange{background:var(--orange)}button.danger{background:var(--red)}button.light{background:#e8f3f1;color:var(--dark)}
+button.back{background:#526575;margin-bottom:12px}
+h2,h3{margin-top:0;color:var(--dark)}
+input,select,textarea{width:100%;padding:12px;margin:6px 0 11px;border:1px solid #d5dfe3;border-radius:8px;font:inherit;background:#fff}
+textarea{min-height:75px;resize:vertical}
+label{font-size:13px;font-weight:bold}
+.hidden{display:none!important}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:#f3faf8;border:1px solid #e1efeb;padding:13px;border-radius:10px}
+.stat span{display:block;font-size:12px;color:#60727c;margin-bottom:7px}.stat strong{font-size:19px;color:var(--dark)}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th,td{padding:10px;border-bottom:1px solid #e6ecef;text-align:center;font-size:13px}
+th{background:#eaf4f1;color:var(--dark)}
+.table-wrap{overflow-x:auto}
+.row-actions{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+.row-actions button{padding:7px 9px;font-size:12px}
+.notice{padding:11px;background:#fff8e8;border-right:4px solid var(--orange);border-radius:7px;font-size:13px}
+.invoice-paper{background:white;color:#111;padding:22px;border:1px solid #ddd;border-radius:8px;max-width:700px;margin:10px auto}
+.invoice-paper h2{color:#087f68;text-align:center}
+.invoice-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.total-line{font-size:20px;font-weight:bold;text-align:left;margin-top:15px}
+footer{text-align:center;color:#82919a;font-size:12px;padding:18px}
+@media print{body{background:#fff}.no-print,header,nav,.back{display:none!important}.container{max-width:none;margin:0;padding:0}.card{box-shadow:none;border:0;padding:0}.invoice-paper{border:0;margin:0;max-width:none}}
+</style>
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="تسيير المخزون">
+<meta name="theme-color" content="#075e50">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+
+</head>
+<body>
+<header>
+<h1>BEN HMIDA FODHIL</h1>
+<p>تسيير مخزون الحليب ومشتقاته</p>
+</header>
+<div class="container">
+<nav id="mainNav" class="no-print">
+<button onclick="showPage('home')">🏠 الرئيسية</button>
+<button onclick="showPage('products')">📦 المنتجات</button>
+<button onclick="showPage('purchase')">📥 إدخال المواد</button>
+<button class="orange" onclick="showPage('sale')">🛒 البيع وخروج المواد</button>
+<button onclick="showPage('invoices')">🧾 الفواتير</button>
+<button onclick="showPage('accounts')">👥 الزبائن والموردون والديون</button>
+<button onclick="showPage('history')">📋 سجل العمليات</button>
+<button onclick="showPage('reports')">📊 التقارير</button>
+<button class="secondary" onclick="showPage('settings')">⚙️ الإعدادات</button>
+</nav>
+
+<section id="home">
+<div class="card">
+<h2>لوحة القيادة</h2>
+<div class="stats">
+<div class="stat"><span>عدد المنتجات</span><strong id="totalProducts">0</strong></div>
+<div class="stat"><span>قيمة المخزون بسعر الشراء</span><strong id="stockValue">0 دج</strong></div>
+<div class="stat"><span>مبيعات اليوم</span><strong id="todaySales">0 دج</strong></div>
+<div class="stat"><span>مشتريات اليوم</span><strong id="todayPurchases">0 دج</strong></div>
+<div class="stat"><span>إجمالي المبيعات</span><strong id="allSales">0 دج</strong></div>
+<div class="stat"><span>إجمالي المشتريات</span><strong id="allPurchases">0 دج</strong></div>
+<div class="stat"><span>الربح التقديري</span><strong id="profit">0 دج</strong></div>
+<div class="stat"><span>عدد عمليات البيع</span><strong id="salesCount">0</strong></div>
+<div class="stat"><span>الديون المستحقة</span><strong id="totalDebts">0 دج</strong></div>
+</div>
+</div>
+<div class="card"><h3>تنبيهات نقص المخزون</h3><div id="lowStock"></div></div>
+</section>
+
+<section id="products" class="hidden">
+<div class="card">
+<h2>إدارة المنتجات</h2><button class="back" onclick="goHome()">⬅ العودة للرئيسية</button>
+<input id="pname" placeholder="اسم المنتج">
+<label>رقم الباركود (يمكن إدخاله أو مسحه بالكاميرا)</label><input id="pbarcode" placeholder="رقم الباركود" inputmode="numeric">
+<div class="stats">
+<div><label>سعر الشراء للوحدة (دج)</label><input id="buyprice" type="number" min="0" step="0.01"></div>
+<div><label>سعر البيع للوحدة (دج)</label><input id="sellprice" type="number" min="0" step="0.01"></div>
+<div><label>الكمية الافتتاحية</label><input id="initialqty" type="number" min="0" step="0.01" value="0"></div>
+<div><label>حد التنبيه</label><input id="minstock" type="number" min="0" step="0.01" value="5"></div>
+</div>
+<input id="editProductId" type="hidden">
+<button onclick="saveProduct()">💾 حفظ المنتج</button><button class="secondary" onclick="clearProductForm()">إلغاء التعديل</button>
+</div>
+<div class="card"><h3>قائمة المنتجات</h3><input id="productSearch" placeholder="ابحث عن منتج..." oninput="renderProducts()"><div id="productList"></div></div>
+</section>
+
+<section id="purchase" class="hidden">
+<div class="card"><h2>إدخال المواد إلى المخزون</h2><button class="back" onclick="goHome()">⬅ العودة للرئيسية</button>
+<label>مسح باركود لإدخال المنتج</label><div class="stats"><button type="button" onclick="startScanner('purchase')">📷 مسح باركود بالكاميرا</button><input id="purchaseBarcode" placeholder="أو أدخل رقم الباركود هنا" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();findBarcode('purchase')}"><button type="button" class="light" onclick="findBarcode('purchase')">بحث بالباركود</button></div>
+<label>المنتج</label><select id="purchaseProduct"></select>
+<label>الكمية</label><input id="purchaseQty" type="number" min="0.01" step="0.01">
+<label>سعر الشراء للوحدة (دج)</label><input id="purchasePrice" type="number" min="0" step="0.01">
+<label>اسم المورد (اختياري)</label><input id="supplier" placeholder="اسم المورد">
+<label>المبلغ المدفوع للمورد (دج) — اتركه فارغاً إذا لم تدفع</label><input id="purchasePaid" type="number" min="0" step="0.01" value="0">
+<label>ملاحظات</label><textarea id="purchaseNote"></textarea>
+<button onclick="addPurchase()">تأكيد إدخال المواد</button>
+</div>
+</section>
+
+<section id="sale" class="hidden">
+<div class="card"><h2>بيع وخروج المواد</h2><button class="back" onclick="goHome()">⬅ العودة للرئيسية</button>
+<label>مسح باركود لإخراج / بيع المنتج</label><div class="stats"><button type="button" onclick="startScanner('sale')">📷 مسح باركود بالكاميرا</button><input id="saleBarcode" placeholder="أو أدخل رقم الباركود هنا" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();findBarcode('sale')}"><button type="button" class="light" onclick="findBarcode('sale')">بحث بالباركود</button></div>
+<label>المنتج</label><select id="saleProduct"></select>
+<label>الكمية المباعة</label><input id="saleQty" type="number" min="0.01" step="0.01">
+<label>سعر البيع للوحدة (دج)</label><input id="salePrice" type="number" min="0" step="0.01">
+<label>اسم الزبون (اختياري)</label><input id="customer" placeholder="اسم الزبون">
+<label>المبلغ المدفوع الآن (دج) — اتركه 0 إذا كان البيع بالدين</label><input id="salePaid" type="number" min="0" step="0.01" value="0">
+<label>ملاحظات</label><textarea id="saleNote"></textarea>
+<button class="orange" onclick="addSale()">تأكيد البيع وإنشاء الفاتورة</button>
+</div>
+</section>
+
+<section id="accounts" class="hidden">
+<div class="card"><h2>👥 الزبائن والموردون والديون</h2><button class="back" onclick="goHome()">⬅ العودة للرئيسية</button>
+<p class="notice">تُسجّل الديون تلقائياً عند البيع أو الشراء إذا كان المبلغ المدفوع أقل من الإجمالي. ويمكن تسجيل التسديد من هنا.</p>
+<h3>إضافة زبون أو مورد</h3>
+<label>الاسم</label><input id="accountName" placeholder="اسم الزبون أو المورد">
+<label>الصفة</label><select id="accountType"><option value="customer">زبون</option><option value="supplier">مورد</option></select>
+<label>رقم الهاتف (اختياري)</label><input id="accountPhone" inputmode="tel" placeholder="رقم الهاتف">
+<button onclick="addAccount()">حفظ الحساب</button>
+<h3 style="margin-top:20px">ديون الزبائن</h3><div id="customerAccounts"></div>
+<h3 style="margin-top:20px">ديون الموردين</h3><div id="supplierAccounts"></div>
+</div></section>
+
+<section id="invoices" class="hidden">
+<div class="card"><h2>🧾 الفواتير</h2><button class="back" onclick="goHome()">⬅ العودة للرئيسية</button>
+<div id="invoiceList"></div></div>
+</section>
+
+<section id="invoiceView" class="hidden">
+<div class="card"><button class="back no-print" onclick="showPage('invoices')">⬅ العودة إلى الفواتير</button>
+<div id="invoiceContent"></div>
+<div class="no-print" style="text-align:center"><button onclick="window.print()">🖨️ طباعة الفاتورة</button></div>
+</div>
+</section>
+
+<section id="history" class="hidden">
+<div class="card"><h2>سجل العمليات</h2><button class="back" onclick="goHome()">⬅ العودة للرئيسية</button><div id="historyList"></div></div>
+</section>
+
+<section id="reports" class="hidden">
+<div class="card"><h2>التقارير</h2><button class="back" onclick="goHome()">⬅ العودة للرئيسية</button>
+<div class="stats">
+<div class="stat"><span>إجمالي المبيعات</span><strong id="reportSales">0 دج</strong></div>
+<div class="stat"><span>إجمالي المشتريات</span><strong id="reportPurchases">0 دج</strong></div>
+<div class="stat"><span>الربح التقديري</span><strong id="reportProfit">0 دج</strong></div>
+</div>
+<h3 style="margin-top:18px">ملخص المنتجات</h3><div id="reportProducts"></div>
+</div>
+</section>
+
+<section id="settings" class="hidden">
+<div class="card"><h2>الإعدادات والنسخ الاحتياطي</h2><button class="back" onclick="goHome()">⬅ العودة للرئيسية</button>
+<p class="notice">تُحفظ البيانات محلياً على هذا الجهاز والمتصفح. احفظ نسخة احتياطية بانتظام.</p>
+<button onclick="exportBackup()">⬇️ تصدير نسخة احتياطية</button>
+<label style="display:block;margin-top:15px">استيراد نسخة احتياطية JSON</label><input type="file" id="backupFile" accept=".json,application/json">
+<button class="secondary" onclick="importBackup()">استيراد النسخة</button>
+<button class="danger" style="margin-top:12px" onclick="clearAllData()">حذف جميع البيانات</button>
+</div>
+</section>
+</div>
+<div id="scannerPanel" class="card hidden no-print"><h3>📷 قارئ الباركود</h3><video id="barcodeVideo" playsinline style="width:100%;max-height:300px;background:#111;border-radius:10px"></video><p id="scannerStatus" class="notice">وجّه الكاميرا نحو الباركود.</p><button class="danger" onclick="stopScanner()">إيقاف الكاميرا</button></div>
+<footer>BEN HMIDA FODHIL — تسيير مخزون الحليب ومشتقاته</footer>
+
+<script>
+"use strict";
+const STORAGE_KEY="ben_hmida_fodhil_inventory_v1";
+let products=[],operations=[],accounts=[];
+const $=id=>document.getElementById(id);
+const money=n=>(Number(n)||0).toLocaleString("fr-DZ",{maximumFractionDigits:2})+" دج";
+const today=()=>new Date().toISOString().slice(0,10);
+function load(){
+ try{const d=JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}");products=Array.isArray(d.products)?d.products:[];operations=Array.isArray(d.operations)?d.operations:[];accounts=Array.isArray(d.accounts)?d.accounts:[];}
+ catch(e){products=[];operations=[];accounts=[];}
+}
+function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify({products,operations,accounts}));update();}
+function showPage(id){
+ stopScanner();
+ document.querySelectorAll(".container section").forEach(s=>s.classList.add("hidden"));
+ const page=$(id);if(page)page.classList.remove("hidden");
+ update();
+}
+function goHome(){showPage("home")}
+function clearProductForm(){["pname","pbarcode","buyprice","sellprice","initialqty","minstock","editProductId"].forEach(id=>$(id).value="");$("initialqty").value="0";$("minstock").value="5";}
+function saveProduct(){
+ const name=$("pname").value.trim(),buy=Number($("buyprice").value),sell=Number($("sellprice").value),qty=Number($("initialqty").value||0),min=Number($("minstock").value||0),edit=$("editProductId").value;
+ if(!name||$("buyprice").value===""||$("sellprice").value===""||buy<0||sell<0||qty<0||min<0){alert("يرجى إدخال بيانات صحيحة.");return;}
+ const barcode=$("pbarcode").value.trim();
+ if(barcode&&products.some(x=>x.barcode===barcode&&x.id!==edit)){alert("رقم الباركود مسجل لمنتج آخر.");return;}
+ if(edit){const p=products.find(x=>x.id===edit);if(!p)return;p.name=name;p.barcode=barcode;p.buy=buy;p.sell=sell;p.min=min;}
+ else{products.push({id:String(Date.now()),name,barcode,buy,sell,qty,min});}
+ clearProductForm();save();alert("تم حفظ المنتج.");
+}
+function editProduct(id){
+ const p=products.find(x=>x.id===id);if(!p)return;
+ $("pname").value=p.name;$("pbarcode").value=p.barcode||"";$("buyprice").value=p.buy;$("sellprice").value=p.sell;$("initialqty").value=p.qty;$("minstock").value=p.min;$("editProductId").value=p.id;showPage("products");window.scrollTo(0,0);
+}
+function deleteProduct(id){
+ const p=products.find(x=>x.id===id);if(!p)return;
+ if(operations.some(o=>o.productId===id)){alert("لا يمكن حذف منتج له عمليات مسجلة. يمكنك تعديل اسمه أو تركه دون استعمال.");return;}
+ if(confirm("حذف المنتج "+p.name+"؟")){products=products.filter(x=>x.id!==id);save();}
+}
+function renderProducts(){
+ const q=($("productSearch")?.value||"").trim().toLowerCase();
+ const list=products.filter(p=>p.name.toLowerCase().includes(q));
+ $("productList").innerHTML=list.length?`<div class="table-wrap"><table><tr><th>المنتج</th><th>الباركود</th><th>الكمية</th><th>شراء</th><th>بيع</th><th>حد التنبيه</th><th>إجراءات</th></tr>${list.map(p=>`<tr><td>${escapeHTML(p.name)}</td><td>${escapeHTML(p.barcode||"—")}</td><td>${p.qty}</td><td>${money(p.buy)}</td><td>${money(p.sell)}</td><td>${p.min}</td><td><div class="row-actions"><button class="light" onclick="editProduct('${p.id}')">تعديل</button><button class="danger" onclick="deleteProduct('${p.id}')">حذف</button></div></td></tr>`).join("")}</table></div>`:"<p>لا توجد منتجات.</p>";
+}
+function renderSelects(){
+ ["purchaseProduct","saleProduct"].forEach(id=>{const el=$(id),old=el.value;el.innerHTML=products.map(p=>`<option value="${p.id}">${escapeHTML(p.name)} — المتوفر: ${p.qty}</option>`).join("");if(products.some(p=>p.id===old))el.value=old;});
+}
+
+let scannerStream=null,scannerTimer=null,scannerTarget=null,barcodeDetector=null;
+function findBarcode(target){
+ const code=$(target+"Barcode").value.trim();if(!code){alert("أدخل رقم الباركود أولاً.");return;}
+ const p=products.find(x=>String(x.barcode||"").trim()===code);if(!p){alert("هذا الباركود غير مسجل. أضف رقم الباركود للمنتج من صفحة المنتجات.");return;}
+ $(target+"Product").value=p.id;
+ if(target==="purchase"){$("purchasePrice").value=p.buy;}else{$("salePrice").value=p.sell;}
+ $(target+"Barcode").value="";
+}
+async function startScanner(target){
+ if(!("BarcodeDetector" in window)){alert("قارئ الباركود بالكاميرا غير مدعوم في هذا المتصفح. استخدم خانة إدخال رقم الباركود أو افتح التطبيق في Chrome محدّث.");return;}
+ try{stopScanner();scannerTarget=target;barcodeDetector=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e","code_128","code_39","qr_code"]});
+ scannerStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+ const video=$("barcodeVideo");video.srcObject=scannerStream;$("scannerPanel").classList.remove("hidden");$("scannerStatus").textContent="وجّه الكاميرا نحو الباركود…";await video.play();
+ const scan=async()=>{if(!scannerStream)return;try{const codes=await barcodeDetector.detect(video);if(codes.length){const code=codes[0].rawValue;$(target+"Barcode").value=code;findBarcode(target);$("scannerStatus").textContent="تمت قراءة الباركود: "+code;stopScanner();return;}}catch(e){}scannerTimer=setTimeout(scan,250);};scan();
+ }catch(e){stopScanner();alert("تعذر تشغيل الكاميرا. اسمح للمتصفح باستخدام الكاميرا ثم أعد المحاولة.");}
+}
+function stopScanner(){if(scannerTimer){clearTimeout(scannerTimer);scannerTimer=null;}if(scannerStream){scannerStream.getTracks().forEach(t=>t.stop());scannerStream=null;}const v=$("barcodeVideo");if(v)v.srcObject=null;const panel=$("scannerPanel");if(panel)panel.classList.add("hidden");}
+
+function findOrCreateAccount(name,type){
+ name=String(name||"").trim();if(!name)return null;
+ let a=accounts.find(x=>x.type===type&&x.name.toLowerCase()===name.toLowerCase());
+ if(!a){a={id:String(Date.now())+Math.random().toString(16).slice(2,6),name,type,phone:"",balance:0};accounts.push(a);}return a;
+}
+function addPurchase(){
+ const p=products.find(x=>x.id===$("purchaseProduct").value),qty=Number($("purchaseQty").value),price=Number($("purchasePrice").value),supplierName=$("supplier").value.trim(),paid=Number($("purchasePaid").value||0),total=qty*price;
+ if(!p||qty<=0||$("purchasePrice").value===""||price<0||paid<0||paid>total){alert("تحقق من المنتج والكمية والسعر والمبلغ المدفوع.");return;}
+ p.qty+=qty;p.buy=price;
+ const supplierAccount=findOrCreateAccount(supplierName,"supplier");if(supplierAccount)supplierAccount.balance+=total-paid;
+ operations.push({id:String(Date.now()),type:"شراء",productId:p.id,product:p.name,qty,price,total,paid,debt:total-paid,date:new Date().toISOString(),note:$("purchaseNote").value.trim(),supplier:supplierName});
+ $("purchaseQty").value="";$("purchasePrice").value="";$("supplier").value="";$("purchasePaid").value="0";$("purchaseNote").value="";
+ save();alert("تم إدخال المواد وتسجيل حساب المورد.");goHome();
+}
+function addSale(){
+ const p=products.find(x=>x.id===$("saleProduct").value),qty=Number($("saleQty").value),price=Number($("salePrice").value),customerName=$("customer").value.trim(),paid=Number($("salePaid").value||0),total=qty*price;
+ if(!p||qty<=0||$("salePrice").value===""||price<0||paid<0||paid>total){alert("تحقق من المنتج والكمية والسعر والمبلغ المدفوع.");return;}
+ if(qty>p.qty){alert("الكمية المطلوبة أكبر من المخزون المتوفر.");return;}
+ p.qty-=qty;
+ const customerAccount=findOrCreateAccount(customerName,"customer");if(customerAccount)customerAccount.balance+=total-paid;
+ const op={id:String(Date.now()),invoiceNo:"BF-"+Date.now(),type:"بيع",productId:p.id,product:p.name,qty,price,total,cost:p.buy,customer:customerName,customerId:customerAccount?.id||"",paid,debt:total-paid,date:new Date().toISOString(),note:$("saleNote").value.trim()};
+ operations.push(op);
+ $("saleQty").value="";$("salePrice").value="";$("customer").value="";$("salePaid").value="0";$("saleNote").value="";
+ save();showInvoice(op.id);
+}
+function showInvoice(id){
+ const o=operations.find(x=>x.id===id);if(!o)return;
+ $("invoiceContent").innerHTML=`<div class="invoice-paper">
+ <h2>BEN HMIDA FODHIL</h2><p style="text-align:center">فاتورة بيع</p><hr>
+ <div class="invoice-head"><p><b>رقم الفاتورة:</b> ${escapeHTML(o.invoiceNo||o.id)}</p><p><b>التاريخ:</b> ${new Date(o.date).toLocaleString("ar-DZ")}</p></div>
+ <p><b>الزبون:</b> ${escapeHTML(o.customer||"زبون نقدي")}</p>
+ <p><b>المدفوع:</b> ${money(o.paid??o.total)} &nbsp; <b>المتبقي:</b> ${money(o.debt||0)}</p>
+ <div class="table-wrap"><table><tr><th>المنتج</th><th>الكمية</th><th>سعر الوحدة</th><th>المجموع</th></tr><tr><td>${escapeHTML(o.product)}</td><td>${o.qty}</td><td>${money(o.price)}</td><td>${money(o.total)}</td></tr></table></div>
+ <p class="total-line">المبلغ الإجمالي: ${money(o.total)}</p>
+ ${o.note?`<p><b>ملاحظات:</b> ${escapeHTML(o.note)}</p>`:""}<hr><p style="text-align:center">شكراً لثقتكم</p></div>`;
+ showPage("invoiceView");
+}
+function renderInvoices(){
+ const sales=operations.filter(o=>o.type==="بيع").slice().reverse();
+ $("invoiceList").innerHTML=sales.length?`<div class="table-wrap"><table><tr><th>رقم الفاتورة</th><th>الزبون</th><th>التاريخ</th><th>المبلغ</th><th>إجراء</th></tr>${sales.map(o=>`<tr><td>${escapeHTML(o.invoiceNo||o.id)}</td><td>${escapeHTML(o.customer||"زبون نقدي")}</td><td>${new Date(o.date).toLocaleDateString("ar-DZ")}</td><td>${money(o.total)}</td><td><button onclick="showInvoice('${o.id}')">عرض / طباعة</button></td></tr>`).join("")}</table></div>`:"<p>لا توجد فواتير بعد. أنشئ فاتورة عند تسجيل عملية بيع.</p>";
+}
+function renderHistory(){
+ const arr=operations.slice().reverse();
+ $("historyList").innerHTML=arr.length?`<div class="table-wrap"><table><tr><th>العملية</th><th>البيان</th><th>الكمية</th><th>المبلغ</th><th>المدفوع</th><th>الدين</th><th>التاريخ</th></tr>${arr.map(o=>`<tr><td>${escapeHTML(o.type)}</td><td>${escapeHTML(o.product||o.accountName||o.customer||o.supplier||"—")}</td><td>${o.qty??"—"}</td><td>${money(o.total??o.amount??0)}</td><td>${money(o.paid??0)}</td><td>${money(o.debt??0)}</td><td>${new Date(o.date).toLocaleString("ar-DZ")}</td></tr>`).join("")}</table></div>`:"<p>لا توجد عمليات مسجلة.</p>";
+}
+function addAccount(){
+ const name=$("accountName").value.trim(),type=$("accountType").value,phone=$("accountPhone").value.trim();
+ if(!name){alert("أدخل الاسم أولاً.");return;}
+ let a=findOrCreateAccount(name,type);a.phone=phone||a.phone;save();$("accountName").value="";$("accountPhone").value="";alert("تم حفظ الحساب.");showPage("accounts");
+}
+function payAccount(id){
+ const a=accounts.find(x=>x.id===id);if(!a)return;
+ if(a.balance<=0){alert("لا يوجد دين مستحق لهذا الحساب.");return;}
+ const raw=prompt("الدين المتبقي: "+money(a.balance)+"\nأدخل مبلغ التسديد:");if(raw===null)return;
+ const amount=Number(raw);if(!Number.isFinite(amount)||amount<=0||amount>a.balance){alert("أدخل مبلغاً صحيحاً لا يتجاوز الدين المتبقي.");return;}
+ a.balance=Math.max(0,a.balance-amount);
+ operations.push({id:String(Date.now()),type:"تسديد",accountName:a.name,accountType:a.type,amount,paid:amount,debt:0,date:new Date().toISOString()});
+ save();alert("تم تسجيل التسديد بنجاح.");
+}
+function renderAccounts(){
+ const render=(type,id)=>{const list=accounts.filter(a=>a.type===type);$(id).innerHTML=list.length?`<div class="table-wrap"><table><tr><th>الاسم</th><th>الهاتف</th><th>الدين المتبقي</th><th>إجراء</th></tr>${list.map(a=>`<tr><td>${escapeHTML(a.name)}</td><td>${escapeHTML(a.phone||"—")}</td><td>${money(a.balance)}</td><td><button class="light" onclick="payAccount('${a.id}')">تسديد</button></td></tr>`).join("")}</table></div>`:"<p>لا توجد حسابات مسجلة.</p>";};
+ render("customer","customerAccounts");render("supplier","supplierAccounts");
+}
+function update(){
+ $("totalProducts").textContent=products.length;
+ $("totalDebts").textContent=money(accounts.reduce((s,a)=>s+(Number(a.balance)||0),0));
+ $("stockValue").textContent=money(products.reduce((s,p)=>s+p.qty*p.buy,0));
+ const day=operations.filter(o=>o.date.slice(0,10)===today());
+ const sum=a=>a.reduce((s,o)=>s+o.total,0);
+ $("todaySales").textContent=money(sum(day.filter(o=>o.type==="بيع")));
+ $("todayPurchases").textContent=money(sum(day.filter(o=>o.type==="شراء")));
+ $("allSales").textContent=money(sum(operations.filter(o=>o.type==="بيع")));
+ $("allPurchases").textContent=money(sum(operations.filter(o=>o.type==="شراء")));
+ const profit=operations.filter(o=>o.type==="بيع").reduce((s,o)=>s+((o.price-(o.cost||0))*o.qty),0);
+ $("profit").textContent=money(profit);$("salesCount").textContent=operations.filter(o=>o.type==="بيع").length;
+ $("reportSales").textContent=$("allSales").textContent;$("reportPurchases").textContent=$("allPurchases").textContent;$("reportProfit").textContent=money(profit);
+ $("lowStock").innerHTML=products.filter(p=>p.qty<=p.min).map(p=>`<p>⚠️ ${escapeHTML(p.name)} — المتبقي: ${p.qty}</p>`).join("")||"<p>لا توجد تنبيهات.</p>";
+ $("reportProducts").innerHTML=products.length?`<div class="table-wrap"><table><tr><th>المنتج</th><th>المخزون</th><th>قيمة المخزون</th></tr>${products.map(p=>`<tr><td>${escapeHTML(p.name)}</td><td>${p.qty}</td><td>${money(p.qty*p.buy)}</td></tr>`).join("")}</table></div>`:"<p>لا توجد منتجات.</p>";
+ renderProducts();renderSelects();renderInvoices();renderHistory();renderAccounts();
+}
+function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function exportBackup(){
+ const blob=new Blob([JSON.stringify({products,operations,accounts},null,2)],{type:"application/json"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="BEN_HMIDA_FODHIL_backup.json";a.click();URL.revokeObjectURL(a.href);
+}
+function importBackup(){
+ const file=$("backupFile").files[0];if(!file){alert("اختر ملف النسخة الاحتياطية.");return;}
+ const reader=new FileReader();reader.onload=()=>{try{const d=JSON.parse(reader.result);if(!Array.isArray(d.products)||!Array.isArray(d.operations))throw new Error();if(!confirm("سيتم استبدال البيانات الحالية. هل تريد المتابعة؟"))return;products=d.products;operations=d.operations;accounts=Array.isArray(d.accounts)?d.accounts:[];save();alert("تم استيراد النسخة.");}catch(e){alert("ملف النسخة غير صالح.");}};reader.readAsText(file);
+}
+function clearAllData(){if(confirm("تحذير: سيتم حذف جميع المنتجات والعمليات والفواتير نهائياً. هل أنت متأكد؟")){if(confirm("تأكيد أخير للحذف؟")){products=[];operations=[];accounts=[];save();goHome();}}}
+load();update();showPage("home");
+</script>
+</body>
+</html>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));
+}
+</script>
