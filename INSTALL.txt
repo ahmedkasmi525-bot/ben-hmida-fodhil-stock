@@ -1,0 +1,24 @@
+BEN HMIDA FODHIL – PWA
+
+هذا المشروع نسخة ويب قابلة للتثبيت (PWA) على Android و iPhone.
+
+النشر على GitHub Pages:
+- ارفع محتويات هذا المجلد إلى جذر المستودع (وليس المجلد نفسه).
+- يجب أن تكون index.html و manifest.webmanifest و service-worker.js في جذر المستودع.
+- يجب أن يكون مجلد icons بجانب هذه الملفات.
+- فعّل GitHub Pages من Settings > Pages > Deploy from a branch > main > /(root).
+
+التثبيت على Android:
+1. افتح رابط الموقع المنشور في Google Chrome.
+2. افتح قائمة ⋮.
+3. اختر Install app أو Add to Home screen ثم ثبّت.
+
+التثبيت على iPhone:
+1. افتح رابط الموقع في Safari.
+2. اضغط Share.
+3. اختر Add to Home Screen ثم Add.
+
+ملاحظات:
+- هذه PWA وليست APK أو IPA.
+- بيانات المخزون الحالية تحفظ محلياً على الجهاز/المتصفح باستخدام localStorage؛ لا تتم مزامنتها تلقائياً بين الأجهزة.
+- احتفظ بنسخة احتياطية من بيانات التطبيق قبل مسح بيانات المتصفح أو تغيير الجهاز.

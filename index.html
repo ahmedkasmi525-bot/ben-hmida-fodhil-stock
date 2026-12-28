@@ -154,13 +154,16 @@ footer{color:#71829a}
 <section id="sale" class="hidden">
 <div class="card"><h2>بيع وخروج المواد</h2><button class="back" onclick="goHome()">⬅ العودة للرئيسية</button>
 <label>مسح باركود لإخراج / بيع المنتج</label><div class="stats"><button type="button" onclick="startScanner('sale')">📷 مسح باركود بالكاميرا</button><input id="saleBarcode" placeholder="أو أدخل رقم الباركود هنا" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();findBarcode('sale')}"><button type="button" class="light" onclick="findBarcode('sale')">بحث بالباركود</button></div>
-<label>المنتج</label><select id="saleProduct"></select>
+<h3>👤 اختيار الزبون</h3><label>الزبون المسجل</label><select id="saleCustomer" onchange="selectSaleCustomer()"><option value="">زبون نقدي / بدون اختيار</option></select>
+<label>أو كتابة اسم زبون جديد</label><input id="customer" placeholder="اسم الزبون">
+<hr><h3>🧺 إضافة المواد إلى الفاتورة</h3><label>المنتج</label><select id="saleProduct"></select>
 <label>الكمية المباعة</label><input id="saleQty" type="number" min="0.01" step="0.01">
 <label>سعر البيع للوحدة (دج)</label><input id="salePrice" type="number" min="0" step="0.01">
-<label>اسم الزبون (اختياري)</label><input id="customer" placeholder="اسم الزبون">
-<label>المبلغ المدفوع الآن (دج) — اتركه 0 إذا كان البيع بالدين</label><input id="salePaid" type="number" min="0" step="0.01" value="0">
-<label>ملاحظات</label><textarea id="saleNote"></textarea>
-<button class="orange" onclick="addSale()">تأكيد البيع وإنشاء الفاتورة</button>
+<button type="button" onclick="addSaleItem()">➕ إضافة المادة إلى الفاتورة</button>
+<div id="saleCart"></div><p class="total-line">مجموع الفاتورة: <strong id="saleCartTotal">0 دج</strong></p>
+<label>المبلغ المدفوع الآن (دج)</label><input id="salePaid" type="number" min="0" step="0.01" value="0">
+<label>ملاحظات الفاتورة</label><textarea id="saleNote"></textarea>
+<button class="orange" onclick="prepareSale()">🔎 مراجعة الفاتورة قبل تأكيد البيع</button>
 </div>
 </section>
 
@@ -184,7 +187,7 @@ footer{color:#71829a}
 <section id="invoiceView" class="hidden">
 <div class="card"><button class="back no-print" onclick="showPage('invoices')">⬅ العودة إلى الفواتير</button>
 <div id="invoiceContent"></div>
-<div class="no-print" style="text-align:center"><button onclick="window.print()">🖨️ طباعة الفاتورة</button></div>
+<div class="no-print" style="text-align:center"><button onclick="window.print()">📄 تصدير PDF / طباعة الفاتورة</button></div>
 </div>
 </section>
 
@@ -219,7 +222,7 @@ footer{color:#71829a}
 <script>
 "use strict";
 const STORAGE_KEY="ben_hmida_fodhil_inventory_v1";
-let products=[],operations=[],accounts=[];
+let products=[],operations=[],accounts=[],saleCart=[];
 const $=id=>document.getElementById(id);
 const money=n=>(Number(n)||0).toLocaleString("fr-DZ",{maximumFractionDigits:2})+" دج";
 const today=()=>new Date().toISOString().slice(0,10);
@@ -261,7 +264,13 @@ function renderProducts(){
 }
 function renderSelects(){
  ["purchaseProduct","saleProduct"].forEach(id=>{const el=$(id),old=el.value;el.innerHTML=products.map(p=>`<option value="${p.id}">${escapeHTML(p.name)} — المتوفر: ${p.qty}</option>`).join("");if(products.some(p=>p.id===old))el.value=old;});
+ renderSaleCustomers();renderSaleCart();
 }
+function renderSaleCustomers(){const el=$("saleCustomer");if(!el)return;const old=el.value;el.innerHTML=`<option value="">زبون نقدي / بدون اختيار</option>`+accounts.filter(a=>a.type==="customer").map(a=>`<option value="${a.id}">${escapeHTML(a.name)}</option>`).join("");if(accounts.some(a=>a.id===old))el.value=old;}
+function selectSaleCustomer(){const a=accounts.find(x=>x.id===$("saleCustomer").value);$("customer").value=a?a.name:"";}
+function addSaleItem(){const p=products.find(x=>x.id===$("saleProduct").value),qty=Number($("saleQty").value),price=Number($("salePrice").value);if(!p||qty<=0||$("salePrice").value===""||price<0){alert("اختر مادة وأدخل كمية وسعراً صحيحين.");return;}const existing=saleCart.find(x=>x.productId===p.id&&x.price===price);if(existing)existing.qty+=qty;else saleCart.push({productId:p.id,product:p.name,qty,price,cost:p.buy});$("saleQty").value="";$("salePrice").value="";renderSaleCart();}
+function renderSaleCart(){const box=$("saleCart");if(!box)return;const total=saleCart.reduce((s,x)=>s+x.qty*x.price,0);$("saleCartTotal").textContent=money(total);box.innerHTML=saleCart.length?`<div class="table-wrap"><table><tr><th>المادة</th><th>الكمية</th><th>سعر الوحدة</th><th>المجموع</th><th>حذف</th></tr>${saleCart.map((x,i)=>`<tr><td>${escapeHTML(x.product)}</td><td>${x.qty}</td><td>${money(x.price)}</td><td>${money(x.qty*x.price)}</td><td><button class="danger" onclick="removeSaleItem(${i})">×</button></td></tr>`).join("")}</table></div>`:"<p>لم تتم إضافة مواد إلى الفاتورة بعد.</p>";}
+function removeSaleItem(i){saleCart.splice(i,1);renderSaleCart();}
 
 let scannerStream=null,scannerTimer=null,scannerTarget=null,barcodeDetector=null;
 function findBarcode(target){
@@ -295,16 +304,18 @@ function addPurchase(){
  $("purchaseQty").value="";$("purchasePrice").value="";$("supplier").value="";$("purchasePaid").value="0";$("purchaseNote").value="";
  save();alert("تم إدخال المواد وتسجيل حساب المورد.");goHome();
 }
-function addSale(){
- const p=products.find(x=>x.id===$("saleProduct").value),qty=Number($("saleQty").value),price=Number($("salePrice").value),customerName=$("customer").value.trim(),paid=Number($("salePaid").value||0),total=qty*price;
- if(!p||qty<=0||$("salePrice").value===""||price<0||paid<0||paid>total){alert("تحقق من المنتج والكمية والسعر والمبلغ المدفوع.");return;}
- if(qty>p.qty){alert("الكمية المطلوبة أكبر من المخزون المتوفر.");return;}
- p.qty-=qty;
- const customerAccount=findOrCreateAccount(customerName,"customer");if(customerAccount)customerAccount.balance+=total-paid;
- const op={id:String(Date.now()),invoiceNo:"BF-"+Date.now(),type:"بيع",productId:p.id,product:p.name,qty,price,total,cost:p.buy,customer:customerName,customerId:customerAccount?.id||"",paid,debt:total-paid,date:new Date().toISOString(),note:$("saleNote").value.trim()};
- operations.push(op);
- $("saleQty").value="";$("salePrice").value="";$("customer").value="";$("salePaid").value="0";$("saleNote").value="";
- save();showInvoice(op.id);
+function prepareSale(){
+ if(!saleCart.length){alert("أضف مادة واحدة على الأقل إلى الفاتورة.");return;}
+ for(const item of saleCart){const p=products.find(x=>x.id===item.productId);if(!p||item.qty>p.qty){alert("المخزون غير كافٍ للمادة: "+item.product);return;}}
+ const total=saleCart.reduce((s,x)=>s+x.qty*x.price,0),paid=Number($("salePaid").value||0);if(paid<0||paid>total){alert("تحقق من المبلغ المدفوع.");return;}
+ const customerName=$("customer").value.trim(),a=accounts.find(x=>x.id===$("saleCustomer").value);
+ const name=a?a.name:customerName;
+ const summary=saleCart.map(x=>x.product+" ("+x.qty+")").join("، ");
+ if(!confirm("مراجعة البيع:\nالزبون: "+(name||"زبون نقدي")+"\nالمواد: "+summary+"\nالإجمالي: "+money(total)+"\nالمدفوع: "+money(paid)+"\nالمتبقي: "+money(total-paid)+"\n\nهل تؤكد البيع وإصدار الفاتورة النهائية؟"))return;
+ const customerAccount=a||findOrCreateAccount(name,"customer");if(customerAccount)customerAccount.balance+=total-paid;
+ for(const item of saleCart){const p=products.find(x=>x.id===item.productId);p.qty-=item.qty;}
+ const id=String(Date.now()),op={id,invoiceNo:"BF-"+Date.now(),type:"بيع",items:saleCart.map(x=>({...x})),product:saleCart.map(x=>x.product).join("، "),qty:saleCart.reduce((s,x)=>s+x.qty,0),price:0,total,paid,debt:total-paid,cost:0,customer:name,customerId:customerAccount?.id||"",date:new Date().toISOString(),note:$("saleNote").value.trim()};
+ op.cost=op.items.reduce((s,x)=>s+x.qty*x.cost,0);operations.push(op);saleCart=[];$("saleQty").value="";$("salePrice").value="";$("customer").value="";$("saleCustomer").value="";$("salePaid").value="0";$("saleNote").value="";save();showInvoice(id);
 }
 function showInvoice(id){
  const o=operations.find(x=>x.id===id);if(!o)return;
@@ -313,7 +324,7 @@ function showInvoice(id){
  <div class="invoice-head"><p><b>رقم الفاتورة:</b> ${escapeHTML(o.invoiceNo||o.id)}</p><p><b>التاريخ:</b> ${new Date(o.date).toLocaleString("ar-DZ")}</p></div>
  <p><b>الزبون:</b> ${escapeHTML(o.customer||"زبون نقدي")}</p>
  <p><b>المدفوع:</b> ${money(o.paid??o.total)} &nbsp; <b>المتبقي:</b> ${money(o.debt||0)}</p>
- <div class="table-wrap"><table><tr><th>المنتج</th><th>الكمية</th><th>سعر الوحدة</th><th>المجموع</th></tr><tr><td>${escapeHTML(o.product)}</td><td>${o.qty}</td><td>${money(o.price)}</td><td>${money(o.total)}</td></tr></table></div>
+ <div class="table-wrap"><table><tr><th>رقم</th><th>المادة</th><th>الكمية</th><th>سعر الوحدة</th><th>المجموع</th></tr>${(o.items||[{product:o.product,qty:o.qty,price:o.price,total:o.total}]).map((x,i)=>`<tr><td>${i+1}</td><td>${escapeHTML(x.product)}</td><td>${x.qty}</td><td>${money(x.price)}</td><td>${money(x.qty*x.price)}</td></tr>`).join("")}</table></div>
  <p class="total-line">المبلغ الإجمالي: ${money(o.total)}</p>
  ${o.note?`<p><b>ملاحظات:</b> ${escapeHTML(o.note)}</p>`:""}<hr><p style="text-align:center">شكراً لثقتكم</p></div>`;
  showPage("invoiceView");
@@ -354,7 +365,7 @@ function update(){
  $("todayPurchases").textContent=money(sum(day.filter(o=>o.type==="شراء")));
  $("allSales").textContent=money(sum(operations.filter(o=>o.type==="بيع")));
  $("allPurchases").textContent=money(sum(operations.filter(o=>o.type==="شراء")));
- const profit=operations.filter(o=>o.type==="بيع").reduce((s,o)=>s+((o.price-(o.cost||0))*o.qty),0);
+ const profit=operations.filter(o=>o.type==="بيع").reduce((s,o)=>s+(o.items?o.items.reduce((v,x)=>v+(x.price-x.cost)*x.qty,0):((o.price-(o.cost||0))*o.qty)),0);
  $("profit").textContent=money(profit);$("salesCount").textContent=operations.filter(o=>o.type==="بيع").length;
  $("reportSales").textContent=$("allSales").textContent;$("reportPurchases").textContent=$("allPurchases").textContent;$("reportProfit").textContent=money(profit);
  $("lowStock").innerHTML=products.filter(p=>p.qty<=p.min).map(p=>`<p>⚠️ ${escapeHTML(p.name)} — المتبقي: ${p.qty}</p>`).join("")||"<p>لا توجد تنبيهات.</p>";
