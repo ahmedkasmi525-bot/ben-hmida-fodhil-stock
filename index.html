@@ -38,20 +38,57 @@ th{background:#eaf4f1;color:var(--dark)}
 .total-line{font-size:20px;font-weight:bold;text-align:left;margin-top:15px}
 footer{text-align:center;color:#82919a;font-size:12px;padding:18px}
 @media print{body{background:#fff}.no-print,header,nav,.back{display:none!important}.container{max-width:none;margin:0;padding:0}.card{box-shadow:none;border:0;padding:0}.invoice-paper{border:0;margin:0;max-width:none}}
+
+/* Premium dairy identity and tactile 3D controls */
+:root{--main:#0758b8;--dark:#082b63;--bg:#eef3fa;--card:#ffffff;--text:#172b46;--red:#b8323a;--orange:#c68a18;--gold:#e8b947;--blue2:#1478dc}
+body{background:radial-gradient(circle at 10% 0%,#fff 0,#eef3fa 48%,#e6edf7 100%);color:var(--text);padding-bottom:env(safe-area-inset-bottom)}
+.brand-header{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:16px;min-height:178px;padding:22px 18px;background:linear-gradient(135deg,#061d48 0%,#0758b8 52%,#0a3472 100%);border-bottom:4px solid var(--gold);box-shadow:0 8px 22px #082b6333}
+.brand-header:before,.brand-header:after{content:"";position:absolute;border:1px solid #ffffff24;border-radius:50%;width:250px;height:250px;pointer-events:none}
+.brand-header:before{inset:-150px auto auto -65px}.brand-header:after{inset:auto -125px -190px auto;width:310px;height:310px}
+.brand-mark{width:104px;height:104px;flex:0 0 104px;border-radius:25px;padding:4px;background:linear-gradient(145deg,#fff7d6,#d99d21,#fff);box-shadow:0 7px 0 #6e4c0b,0 12px 22px #00183c88;transform:rotate(-2deg);z-index:1}
+.brand-mark img{width:100%;height:100%;object-fit:cover;border-radius:21px;display:block}
+.brand-copy{z-index:1;text-align:right}.brand-kicker{font-size:11px;letter-spacing:.4px;color:#f8d981;margin-bottom:5px}.brand-header h1{font-size:clamp(21px,5vw,30px);margin:0 0 3px;color:#fff;text-shadow:0 2px 3px #001b48}.brand-en{font-size:12px;font-weight:800;letter-spacing:1.3px;color:#f4d47e;margin:0 0 8px!important}.brand-subtitle{font-size:13px!important;color:#f2f6ff;opacity:1!important;margin:0}.brand-badge{position:absolute;left:12px;bottom:12px;font-size:17px;opacity:.88;z-index:1}
+.container{max-width:1080px;margin:20px auto;padding:0 13px}
+nav,.card{border:1px solid #dce6f2;border-radius:20px;box-shadow:0 9px 24px #173b6810,0 2px 5px #173b6808;padding:17px;margin-bottom:17px}
+nav{gap:12px;background:linear-gradient(145deg,#fff,#f6f9fe)}
+button{position:relative;isolation:isolate;border:1px solid #ffffff36;border-radius:13px;padding:13px 15px;min-height:48px;background:linear-gradient(155deg,#2386e8 0%,#0758b8 58%,#06448f 100%);color:#fff;font-weight:800;font-size:14px;box-shadow:0 5px 0 #06346e,0 8px 13px #092f6328,inset 0 1px 0 #ffffff55;transition:transform .12s ease,box-shadow .12s ease,filter .12s ease;text-shadow:0 1px 1px #002b62;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:before{content:"";position:absolute;inset:2px 3px auto;height:42%;border-radius:10px;background:linear-gradient(#ffffff22,transparent);z-index:-1;pointer-events:none}
+button:hover{filter:brightness(1.07)}button:active{transform:translateY(4px);box-shadow:0 1px 0 #06346e,0 3px 7px #092f6322,inset 0 1px 2px #001c4933}
+button.secondary{background:linear-gradient(155deg,#647b95,#344c68);box-shadow:0 5px 0 #26394f,0 8px 13px #092f6320,inset 0 1px 0 #ffffff55}
+button.orange{background:linear-gradient(155deg,#f1bd50,#c17a0c 65%,#965700);box-shadow:0 5px 0 #80500b,0 8px 13px #85520b24,inset 0 1px 0 #ffffff66}
+button.danger{background:linear-gradient(155deg,#e45b63,#ad2632);box-shadow:0 5px 0 #781c27,0 8px 13px #7c1e2822,inset 0 1px 0 #ffffff55}
+button.light{background:linear-gradient(155deg,#fff,#e7effa);color:#124b8d;border:1px solid #cfdeef;text-shadow:none;box-shadow:0 4px 0 #c4d3e5,0 7px 12px #173b6812,inset 0 1px 0 #fff}
+button.back{background:linear-gradient(155deg,#647b95,#344c68);margin-bottom:13px}
+h2,h3{color:#0a3978}h2{font-size:22px}h3{font-size:17px}
+.stat{background:linear-gradient(145deg,#fff,#f0f6ff);border:1px solid #dbe7f4;border-radius:15px;padding:16px;box-shadow:inset 0 1px 0 #fff,0 4px 10px #173b6808}
+.stat span{color:#667991}.stat strong{color:#0758b8}
+input,select,textarea{border:1px solid #cbd9e9;border-radius:11px;background:#fbfdff;min-height:45px;outline:none}input:focus,select:focus,textarea:focus{border-color:#2678cc;box-shadow:0 0 0 3px #2678cc1c}
+th{background:#e9f1fc;color:#0a3978}td{background:#fff}tr:nth-child(even) td{background:#f8faff}
+.notice{background:#fff9e9;border-right:4px solid #d9a12e;border-radius:10px}
+footer{color:#71829a}
+@media(max-width:560px){.brand-header{min-height:155px;gap:11px;padding:18px 12px}.brand-mark{width:82px;height:82px;flex-basis:82px;border-radius:20px}.brand-mark img{border-radius:16px}.brand-kicker{font-size:10px}.brand-header h1{font-size:22px}.brand-subtitle{font-size:11px!important}.brand-badge{font-size:14px;left:8px;bottom:8px}nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:13px}nav button{min-height:62px;padding:10px 7px;font-size:13px}.card{padding:14px;border-radius:17px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+@media print{.brand-header{display:none!important}}
+
 </style>
 
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="تسيير المخزون">
-<meta name="theme-color" content="#075e50">
+<meta name="theme-color" content="#082b63">
+<meta name="apple-mobile-web-app-title" content="بن حميدة فوضيل">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 
 </head>
 <body>
-<header>
-<h1>BEN HMIDA FODHIL</h1>
-<p>تسيير مخزون الحليب ومشتقاته</p>
+<header class="brand-header">
+<div class="brand-mark"><img src="icons/icon-180.png" alt="شعار بن حميدة فوضيل"></div>
+<div class="brand-copy"><div class="brand-kicker">نظام إدارة ومتابعة المخزون</div>
+<h1>بن حميدة فوضيل</h1>
+<p class="brand-en">BEN HMIDA FODHIL</p>
+<p class="brand-subtitle">تسيير مخزون الحليب والأجبان ومشتقاته</p></div>
+<div class="brand-badge">🥛 🧀 🥛</div>
 </header>
 <div class="container">
 <nav id="mainNav" class="no-print">
