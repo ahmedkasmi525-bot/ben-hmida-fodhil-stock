@@ -95,7 +95,8 @@ footer{color:#71829a}
 <button onclick="showPage('home')">🏠 الرئيسية</button>
 <button onclick="showPage('products')">📦 المنتجات</button>
 <button onclick="showPage('purchase')">📥 إدخال المواد</button>
-<button class="orange" onclick="showPage('sale')">🛒 البيع وخروج المواد</button>
+<button class="orange" onclick="showPage('sale')"> 🛒 البيع وخروج المواد</button>
+<button onclick="showPage('pendingOrdersView')">📋 الطلبات المعلّقة</button>
 <button onclick="showPage('invoices')">🧾 الفواتير</button>
 <button onclick="showPage('accounts')">👥 الزبائن والموردون والديون</button>
 <button onclick="showPage('history')">📋 سجل العمليات</button>
@@ -163,7 +164,7 @@ footer{color:#71829a}
 <div id="saleCart"></div><p class="total-line">مجموع الفاتورة: <strong id="saleCartTotal">0 دج</strong></p>
 <label>المبلغ المدفوع الآن (دج)</label><input id="salePaid" type="number" min="0" step="0.01" value="0">
 <label>ملاحظات الفاتورة</label><textarea id="saleNote"></textarea>
-<button class="orange" onclick="prepareSale()">🔎 مراجعة الفاتورة قبل تأكيد البيع</button>
+<button class="orange" onclick="prepareSale()">📋 إنشاء وصل طلب المواد</button>
 </div>
 </section>
 
@@ -188,6 +189,26 @@ footer{color:#71829a}
 <div class="card"><button class="back no-print" onclick="showPage('invoices')">⬅ العودة إلى الفواتير</button>
 <div id="invoiceContent"></div>
 <div class="no-print" style="text-align:center"><button onclick="window.print()">📄 تصدير PDF / طباعة الفاتورة</button></div>
+</div>
+</section>
+
+<section id="pendingOrdersView" class="hidden">
+<div class="card">
+<h2>📋 الطلبات المعلّقة</h2>
+<button class="back" onclick="goHome()">⬅ العودة للرئيسية</button>
+<div id="pendingOrdersList"></div>
+</div>
+</section>
+
+<section id="orderView" class="hidden">
+<div class="card">
+<button class="back no-print" onclick="showPage('sale')">⬅ العودة للبيع</button>
+<div id="orderContent"></div>
+<div class="no-print" style="text-align:center">
+<button onclick="window.print()">📄 طباعة الوصل / حفظ PDF</button>
+<button onclick="confirmOrder()">✅ موافقة الزبون وتأكيد البيع</button>
+<button class="danger" onclick="cancelOrder()">إلغاء الطلب</button>
+</div>
 </div>
 </section>
 
@@ -222,15 +243,15 @@ footer{color:#71829a}
 <script>
 "use strict";
 const STORAGE_KEY="ben_hmida_fodhil_inventory_v1";
-let products=[],operations=[],accounts=[],saleCart=[];
+let products=[],operations=[],accounts=[],saleCart=[],pendingOrders=[];
 const $=id=>document.getElementById(id);
 const money=n=>(Number(n)||0).toLocaleString("fr-DZ",{maximumFractionDigits:2})+" دج";
 const today=()=>new Date().toISOString().slice(0,10);
 function load(){
- try{const d=JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}");products=Array.isArray(d.products)?d.products:[];operations=Array.isArray(d.operations)?d.operations:[];accounts=Array.isArray(d.accounts)?d.accounts:[];}
+ try{const d=JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}");products=Array.isArray(d.products)?d.products:[];operations=Array.isArray(d.operations)?d.operations:[];accounts=Array.isArray(d.accounts)?d.accounts:[];pendingOrders=Array.isArray(d.pendingOrders)?d.pendingOrders:[];}
  catch(e){products=[];operations=[];accounts=[];}
 }
-function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify({products,operations,accounts}));update();}
+function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify({products,operations,accounts,pendingOrders}));update();}
 function showPage(id){
  stopScanner();
  document.querySelectorAll(".container section").forEach(s=>s.classList.add("hidden"));
@@ -304,19 +325,138 @@ function addPurchase(){
  $("purchaseQty").value="";$("purchasePrice").value="";$("supplier").value="";$("purchasePaid").value="0";$("purchaseNote").value="";
  save();alert("تم إدخال المواد وتسجيل حساب المورد.");goHome();
 }
-function prepareSale(){
- if(!saleCart.length){alert("أضف مادة واحدة على الأقل إلى الفاتورة.");return;}
- for(const item of saleCart){const p=products.find(x=>x.id===item.productId);if(!p||item.qty>p.qty){alert("المخزون غير كافٍ للمادة: "+item.product);return;}}
- const total=saleCart.reduce((s,x)=>s+x.qty*x.price,0),paid=Number($("salePaid").value||0);if(paid<0||paid>total){alert("تحقق من المبلغ المدفوع.");return;}
- const customerName=$("customer").value.trim(),a=accounts.find(x=>x.id===$("saleCustomer").value);
- const name=a?a.name:customerName;
- const summary=saleCart.map(x=>x.product+" ("+x.qty+")").join("، ");
- if(!confirm("مراجعة البيع:\nالزبون: "+(name||"زبون نقدي")+"\nالمواد: "+summary+"\nالإجمالي: "+money(total)+"\nالمدفوع: "+money(paid)+"\nالمتبقي: "+money(total-paid)+"\n\nهل تؤكد البيع وإصدار الفاتورة النهائية؟"))return;
- const customerAccount=a||findOrCreateAccount(name,"customer");if(customerAccount)customerAccount.balance+=total-paid;
- for(const item of saleCart){const p=products.find(x=>x.id===item.productId);p.qty-=item.qty;}
- const id=String(Date.now()),op={id,invoiceNo:"BF-"+Date.now(),type:"بيع",items:saleCart.map(x=>({...x})),product:saleCart.map(x=>x.product).join("، "),qty:saleCart.reduce((s,x)=>s+x.qty,0),price:0,total,paid,debt:total-paid,cost:0,customer:name,customerId:customerAccount?.id||"",date:new Date().toISOString(),note:$("saleNote").value.trim()};
- op.cost=op.items.reduce((s,x)=>s+x.qty*x.cost,0);operations.push(op);saleCart=[];$("saleQty").value="";$("salePrice").value="";$("customer").value="";$("saleCustomer").value="";$("salePaid").value="0";$("saleNote").value="";save();showInvoice(id);
+function renderPendingOrders(){
+ const box=$("pendingOrdersList");
+ if(!box)return;
+ if(!pendingOrders.length){
+  box.innerHTML="<p class='notice'>لا توجد طلبات معلّقة حالياً.</p>";
+  return;
+ }
+ box.innerHTML=pendingOrders.map(o=>`
+ <div class="card">
+ <h3>طلب رقم: ${escapeHTML(o.id)}</h3>
+ <p>الزبون: ${escapeHTML(o.customer||"زبون نقدي")}</p>
+ <p>التاريخ: ${new Date(o.date).toLocaleString("ar-DZ")}</p>
+ <p>عدد المواد: ${o.items.length}</p>
+ <p><b>الإجمالي: ${money(o.total)}</b></p>
+ <button onclick="showOrder('${escapeHTML(o.id)}')">فتح الوصل ومراجعته</button>
+ </div>`).join("");
 }
+
+let activeOrderId=null;
+
+function prepareSale(){
+ if(!saleCart.length){alert("أضف مادة واحدة على الأقل.");return;}
+ for(const item of saleCart){
+  const p=products.find(x=>x.id===item.productId);
+  if(!p||item.qty>p.qty){alert("المخزون غير كافٍ للمادة: "+item.product);return;}
+ }
+ const total=saleCart.reduce((sum,x)=>sum+x.qty*x.price,0);
+ const paid=Number($("salePaid").value||0);
+ if(paid<0||paid>total){alert("تحقق من المبلغ المدفوع.");return;}
+
+ const a=accounts.find(x=>x.id===$("saleCustomer").value);
+ const name=a?a.name:$("customer").value.trim();
+
+ const order={
+  id:"ORD-"+Date.now(),
+  type:"طلب",
+  customer:name,
+  customerId:a?a.id:"",
+  items:saleCart.map(x=>({...x})),
+  total,paid,debt:total-paid,
+  note:$("saleNote").value.trim(),
+  date:new Date().toISOString(),
+  status:"pending"
+ };
+
+ pendingOrders.push(order);
+ activeOrderId=order.id;
+ saleCart=[];
+ $("saleQty").value="";
+ $("salePrice").value="";
+ $("customer").value="";
+ $("saleCustomer").value="";
+ $("salePaid").value="0";
+ $("saleNote").value="";
+ save();
+ showOrder(order.id);
+}
+
+function showOrder(id){
+ const o=pendingOrders.find(x=>x.id===id);
+ if(!o)return;
+ activeOrderId=id;
+ $("orderContent").innerHTML=`
+ <div class="invoice-paper">
+ <h2>BEN HMIDA FODHIL</h2>
+ <p style="text-align:center;font-size:20px;font-weight:bold">وصل طلب المواد</p>
+ <hr>
+ <p><b>رقم الطلب:</b> ${escapeHTML(o.id)}</p>
+ <p><b>التاريخ:</b> ${new Date(o.date).toLocaleString("ar-DZ")}</p>
+ <p><b>الزبون:</b> ${escapeHTML(o.customer||"زبون نقدي")}</p>
+ <div class="table-wrap"><table>
+ <tr><th>رقم</th><th>المادة</th><th>الكمية</th><th>سعر الوحدة</th><th>المجموع</th></tr>
+ ${o.items.map((x,i)=>`<tr><td>${i+1}</td><td>${escapeHTML(x.product)}</td><td>${x.qty}</td><td>${money(x.price)}</td><td>${money(x.qty*x.price)}</td></tr>`).join("")}
+ </table></div>
+ <p class="total-line">الإجمالي: ${money(o.total)}</p>
+ <p><b>المبلغ المدفوع عند الاعتماد:</b> ${money(o.paid)}</p>
+ <p><b>المتبقي:</b> ${money(o.debt)}</p>
+ ${o.note?`<p><b>ملاحظات:</b> ${escapeHTML(o.note)}</p>`:""}
+ <hr><p style="text-align:center">هذا وصل طلب وليس فاتورة بيع نهائية.</p>
+ <p style="text-align:center">يتم اعتماد البيع بعد موافقة الزبون.</p>
+ </div>`;
+ showPage("orderView");
+}
+
+function confirmOrder(){
+ const o=pendingOrders.find(x=>x.id===activeOrderId);
+ if(!o||o.status!=="pending"){alert("الطلب غير موجود أو سبق اعتماده.");return;}
+ for(const item of o.items){
+  const p=products.find(x=>x.id===item.productId);
+  if(!p||item.qty>p.qty){
+   alert("المخزون غير كافٍ للمادة: "+item.product+"، لم يتم تسجيل البيع.");
+   return;
+  }
+ }
+ if(!confirm("هل وافق الزبون على الطلب؟ سيتم الآن تسجيل البيع وخصم المواد من المخزون."))return;
+
+ const customerAccount=accounts.find(x=>x.id===o.customerId)||findOrCreateAccount(o.customer,"customer");
+ if(customerAccount)customerAccount.balance+=o.debt;
+
+ for(const item of o.items){
+  const p=products.find(x=>x.id===item.productId);
+  p.qty-=item.qty;
+ }
+
+ const id=String(Date.now());
+ const op={
+  id,invoiceNo:"BF-"+Date.now(),type:"بيع",
+  items:o.items.map(x=>({...x})),
+  product:o.items.map(x=>x.product).join("، "),
+  qty:o.items.reduce((sum,x)=>sum+x.qty,0),
+  price:0,total:o.total,paid:o.paid,debt:o.debt,cost:0,
+  customer:o.customer,customerId:customerAccount?.id||"",
+  date:new Date().toISOString(),note:o.note
+ };
+ op.cost=op.items.reduce((sum,x)=>sum+x.qty*x.cost,0);
+ operations.push(op);
+ pendingOrders=pendingOrders.filter(x=>x.id!==o.id);
+ activeOrderId=null;
+ save();
+ showInvoice(id);
+}
+
+function cancelOrder(){
+ const o=pendingOrders.find(x=>x.id===activeOrderId);
+ if(!o)return;
+ if(!confirm("هل تريد إلغاء وصل الطلب؟ لن يتم تسجيل أي بيع."))return;
+ pendingOrders=pendingOrders.filter(x=>x.id!==o.id);
+ activeOrderId=null;
+ save();
+ showPage("sale");
+}
+
 function showInvoice(id){
  const o=operations.find(x=>x.id===id);if(!o)return;
  $("invoiceContent").innerHTML=`<div class="invoice-paper">
@@ -370,18 +510,18 @@ function update(){
  $("reportSales").textContent=$("allSales").textContent;$("reportPurchases").textContent=$("allPurchases").textContent;$("reportProfit").textContent=money(profit);
  $("lowStock").innerHTML=products.filter(p=>p.qty<=p.min).map(p=>`<p>⚠️ ${escapeHTML(p.name)} — المتبقي: ${p.qty}</p>`).join("")||"<p>لا توجد تنبيهات.</p>";
  $("reportProducts").innerHTML=products.length?`<div class="table-wrap"><table><tr><th>المنتج</th><th>المخزون</th><th>قيمة المخزون</th></tr>${products.map(p=>`<tr><td>${escapeHTML(p.name)}</td><td>${p.qty}</td><td>${money(p.qty*p.buy)}</td></tr>`).join("")}</table></div>`:"<p>لا توجد منتجات.</p>";
- renderProducts();renderSelects();renderInvoices();renderHistory();renderAccounts();
+ renderProducts();renderSelects();renderInvoices();renderHistory();renderAccounts();renderPendingOrders();
 }
 function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function exportBackup(){
- const blob=new Blob([JSON.stringify({products,operations,accounts},null,2)],{type:"application/json"});
+ const blob=new Blob([JSON.stringify({products,operations,accounts,pendingOrders},null,2)],{type:"application/json"});
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="BEN_HMIDA_FODHIL_backup.json";a.click();URL.revokeObjectURL(a.href);
 }
 function importBackup(){
  const file=$("backupFile").files[0];if(!file){alert("اختر ملف النسخة الاحتياطية.");return;}
- const reader=new FileReader();reader.onload=()=>{try{const d=JSON.parse(reader.result);if(!Array.isArray(d.products)||!Array.isArray(d.operations))throw new Error();if(!confirm("سيتم استبدال البيانات الحالية. هل تريد المتابعة؟"))return;products=d.products;operations=d.operations;accounts=Array.isArray(d.accounts)?d.accounts:[];save();alert("تم استيراد النسخة.");}catch(e){alert("ملف النسخة غير صالح.");}};reader.readAsText(file);
+ const reader=new FileReader();reader.onload=()=>{try{const d=JSON.parse(reader.result);if(!Array.isArray(d.products)||!Array.isArray(d.operations))throw new Error();if(!confirm("سيتم استبدال البيانات الحالية. هل تريد المتابعة؟"))return;products=d.products;operations=d.operations;accounts=Array.isArray(d.accounts)?d.accounts:[];pendingOrders=Array.isArray(d.pendingOrders)?d.pendingOrders:[];save();alert("تم استيراد النسخة.");}catch(e){alert("ملف النسخة غير صالح.");}};reader.readAsText(file);
 }
-function clearAllData(){if(confirm("تحذير: سيتم حذف جميع المنتجات والعمليات والفواتير نهائياً. هل أنت متأكد؟")){if(confirm("تأكيد أخير للحذف؟")){products=[];operations=[];accounts=[];save();goHome();}}}
+function clearAllData(){if(confirm("تحذير: سيتم حذف جميع المنتجات والعمليات والفواتير نهائياً. هل أنت متأكد؟")){if(confirm("تأكيد أخير للحذف؟")){products=[];operations=[];accounts=[];pendingOrders=[];save();goHome();}}}
 load();update();showPage("home");
 </script>
 </body>
