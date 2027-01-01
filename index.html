@@ -515,7 +515,7 @@ function payAccountFull(id){
  save();alert("تم تسديد الدين بالكامل.");
 }
 function renderAccounts(){
- const render=(type,id)=>{const list=accounts.filter(a=>a.type===type);$(id).innerHTML=list.length?`<div class="table-wrap"><table><tr><th>الاسم</th><th>الهاتف</th><th>الدين المتبقي</th><th>إجراءات</th></tr>${list.map(a=>`<tr><td>${escapeHTML(a.name)}</td><td>${escapeHTML(a.phone||"—")}</td><td>${money(a.balance)}</td><td><div class="row-actions"><button class="light" onclick="payAccount('${a.id}')">تسديد جزئي</button><button onclick="payAccountFull('${a.id}')">تسديد كامل</button></div></td></tr>`).join("")}</table></div>`:"<p>لا توجد حسابات مسجلة.</p>";};
+ const render=(type,id)=>{const list=accounts.filter(a=>a.type===type);$(id).innerHTML=list.length?`<div class="table-wrap"><table><tr><th>الاسم</th><th>الهاتف</th><th>الدين المتبقي</th><th>إجراءات</th></tr>${list.map(a=>{const phone=String(a.phone||"").trim();const dial=phone.replace(/[^0-9+]/g,"");const call=type==="customer"&&dial?`<a href="tel:${dial}" style="display:inline-block;background:#16a34a;color:white;text-decoration:none;padding:8px 12px;border-radius:8px;font-weight:bold">📞 اتصال</a>`:"";return `<tr><td>${escapeHTML(a.name)}</td><td>${escapeHTML(phone||"—")}</td><td>${money(a.balance)}</td><td><div class="row-actions">${call}<button class="light" onclick="payAccount('${a.id}')">تسديد جزئي</button><button onclick="payAccountFull('${a.id}')">تسديد كامل</button></div></td></tr>`;}).join("")}</table></div>`:"<p>لا توجد حسابات مسجلة.</p>";};
  render("customer","customerAccounts");render("supplier","supplierAccounts");
 }
 function update(){
