@@ -1,4 +1,4 @@
-const CACHE = "inventory-app-v4";
+const CACHE = "inventory-app-v5";
 
 const FILES = [
   "./",
